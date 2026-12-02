@@ -17,7 +17,9 @@ export class AuthGuard implements CanActivate {
   canActivate(ctx: ExecutionContext): boolean {
     const req = ctx.switchToHttp().getRequest();
     const header: string = req.headers.authorization || '';
-    const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+    // 图片/视频 <image>/<video> 的 src 无法带 Authorization 头，允许 query token 兜底（仅素材读取用）。
+    const queryToken = typeof req.query?.token === 'string' ? req.query.token : '';
+    const token = header.startsWith('Bearer ') ? header.slice(7) : queryToken;
     if (!token) throw new UnauthorizedException('未登录');
     try {
       (req as any).session = jwt.verify(token, env.JWT_SECRET) as Session;

@@ -20,12 +20,12 @@
       <view class="row">
         <view class="field">
           <text class="label">从</text>
-          <input v-model="from" class="input" placeholder="2024-05-20" placeholder-class="ph" />
+          <DatePicker v-model="from" class="date-field" placeholder="选择开始日期" :end="today" />
         </view>
         <view class="dash">→</view>
         <view class="field">
           <text class="label">到</text>
-          <input v-model="to" class="input" placeholder="今天" placeholder-class="ph" />
+          <DatePicker v-model="to" class="date-field" placeholder="选择结束日期" :end="today" />
         </view>
       </view>
       <button class="primary gen-btn" :loading="loading" @tap="generate">✦ 生成我们的故事</button>
@@ -72,7 +72,10 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { api } from '@/api';
+import DatePicker from '@/components/DatePicker.vue';
+import { todayISODate } from '@/utils/date';
 
+const today = todayISODate();
 const from = ref('');
 const to = ref('');
 const loading = ref(false);
@@ -135,6 +138,7 @@ onMounted(load);
 .field { flex: 1; }
 .label { display: block; font-size: 11px; color: var(--ink-2); margin-bottom: 6px; font-weight: 600; }
 .input { width: 100%; height: 42px; background: var(--bg-deep); border: 1px solid transparent; border-radius: 12px; padding: 0 12px; font-size: 13px; box-sizing: border-box; }
+.date-field { --dp-height: 42px; --dp-bg: var(--bg-deep); --dp-border: transparent; --dp-radius: 12px; }
 .ph { color: var(--ink-3); }
 .dash { color: var(--ink-3); padding-bottom: 12px; font-size: 14px; }
 .gen-btn { width: 100%; height: 46px; line-height: 46px; font-size: 14px; margin-top: 18px; }

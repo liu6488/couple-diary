@@ -42,23 +42,68 @@ export function loginCode(): Promise<string> {
   });
 }
 
-/** 选图/视频：uni.chooseMedia 统一，各端参数差异在此收口。 */
-export function chooseMedia(count = 9): Promise<{ tempFilePath: string; fileType: 'image' | 'video'; size: number }[]> {
+/**
+ * 选照片：uni.chooseImage 全端支持（H5/微信/抖音/支付宝/App）。
+ * 注意：uni.chooseMedia 在 H5 端不存在，不要在这里使用。
+ */
+export function chooseImages(count = 9): Promise<{ tempFilePath: string; fileType: 'image'; size: number }[]> {
   return new Promise((resolve, reject) => {
-    uni.chooseMedia({
+    uni.chooseImage({
       count,
-      mediaType: ['image', 'video'],
+      sizeType: ['original', 'compressed'],
       sourceType: ['album', 'camera'],
       success: (res: any) =>
         resolve(
-          (res.tempFiles || []).map((f: any) => ({
-            tempFilePath: f.tempFilePath,
-            fileType: f.fileType || 'image',
-            size: f.size || 0,
+          (res.tempFilePaths || []).map((p: string) => ({
+            tempFilePath: p,
+            fileType: 'image' as const,
+            size: 0,
           })),
         ),
       fail: reject,
     });
+  });
+}
+
+/** 选视频：uni.chooseVideo 全端支持（单次一个）。 */
+export function chooseVideo(): Promise<{ tempFilePath: string; fileType: 'video'; size: number }[]> {
+  return new Promise((resolve, reject) => {
+    uni.chooseVideo({
+      sourceType: ['album', 'camera'],
+      success: (res: any) =>
+        resolve([{ tempFilePath: res.tempFilePath, fileType: 'video' as const, size: res.size || 0 }]),
+      fail: reject,
+    });
+  });
+}
+
+/** 让用户选「照片」还是「视频」，再走对应全端 API，绕开 H5 缺失的 chooseMedia。 */
+export function pickMediaKind(): Promise<'image' | 'video'> {
+  return new Promise((resolve, reject) => {
+    uni.showActionSheet({
+      itemList: ['照片', '视频'],
+      success: (r: any) => resolve(r.tapIndex === 1 ? 'video' : 'image'),
+      fail: () => reject(new Error('已取消')),
+    });
+  });
+}
+
+/** 把本地临时文件读成 ArrayBuffer，供后端 octet-stream 直传（H5/小程序全端）。 */
+export function readFileBuffer(filePath: string): Promise<ArrayBuffer> {
+  return new Promise((resolve, reject) => {
+    // #ifdef H5
+    fetch(filePath)
+      .then((r) => r.arrayBuffer())
+      .then(resolve)
+      .catch(reject);
+    // #endif
+    // #ifndef H5
+    uni.getFileSystemManager().readFile({
+      filePath,
+      success: (r: any) => resolve(r.data as ArrayBuffer),
+      fail: reject,
+    });
+    // #endif
   });
 }
 

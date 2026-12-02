@@ -32,9 +32,11 @@ export class AiService {
     const left = await this.budgetLeft(session.coupleId);
     if (left <= 0) throw new Error('本月 AI 额度已用完，请下月再试或调整预算');
 
+    // 用 [from 00:00, to+1天 00:00) 左闭右开，避免 BETWEEN 把结束日当天的日记排除掉
     const entries = await query<any>(
       `SELECT to_char(happened_at,'YYYY-MM-DD') AS day, title, content, mood, location
-       FROM diary_entries WHERE couple_id=$1 AND happened_at BETWEEN $2 AND $3
+       FROM diary_entries
+       WHERE couple_id=$1 AND happened_at >= $2::date AND happened_at < ($3::date + INTERVAL '1 day')
        ORDER BY happened_at`,
       [session.coupleId, b.from, b.to],
     );
@@ -42,7 +44,9 @@ export class AiService {
       `SELECT relation_since, first_met_date FROM couples WHERE id=$1`,
       [session.coupleId],
     );
-    if (!entries.length) throw new Error('该时间段没有日记素材，无法生成回忆录');
+    if (!entries.length) {
+      throw new Error('这段时间还没有日记哦。先去「记一笔」写下日常，再回来生成回忆录吧 ♥');
+    }
 
     const system = `你是一位温柔的私人回忆录撰写者。把情侣的日常琐事写成一篇温暖、具体、不夸张的回忆录。
 要求：按时间顺序；保留真实细节（日期、地点、天气、食物、对话），不编造未提供的事件；

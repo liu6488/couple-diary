@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard, sessionOf } from '../../common/auth';
 import { ProfilesService } from './profiles.service';
 
@@ -37,13 +37,33 @@ export class ProfilesController {
     return this.svc.addAnniversary(sessionOf(req), b);
   }
 
+  @Patch('anniversaries/:id')
+  updateAnniversary(@Req() req: any, @Param('id') id: string, @Body() b: any) {
+    return this.svc.updateAnniversary(sessionOf(req), id, b);
+  }
+
+  @Delete('anniversaries/:id')
+  removeAnniversary(@Req() req: any, @Param('id') id: string) {
+    return this.svc.removeAnniversary(sessionOf(req), id);
+  }
+
   @Post('bucket')
   addBucket(@Req() req: any, @Body() b: { title: string }) {
     return this.svc.addBucketItem(sessionOf(req), b);
   }
 
+  @Patch('bucket/:id')
+  updateBucket(@Req() req: any, @Param('id') id: string, @Body() b: { title: string }) {
+    return this.svc.updateBucketItem(sessionOf(req), id, b);
+  }
+
   @Patch('bucket/:id/toggle')
   toggleBucket(@Req() req: any, @Param('id') id: string) {
     return this.svc.toggleBucketItem(sessionOf(req), id);
+  }
+
+  @Delete('bucket/:id')
+  removeBucket(@Req() req: any, @Param('id') id: string) {
+    return this.svc.removeBucketItem(sessionOf(req), id);
   }
 }

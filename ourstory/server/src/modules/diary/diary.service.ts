@@ -14,7 +14,7 @@ export class DiaryService {
                WHERE d.couple_id=$1`;
     const params: any[] = [session.coupleId];
     if (opts.from) { params.push(opts.from); sql += ` AND d.happened_at >= $${params.length}`; }
-    if (opts.to) { params.push(opts.to); sql += ` AND d.happened_at <= $${params.length}`; }
+    if (opts.to) { params.push(opts.to); sql += ` AND d.happened_at < ($${params.length}::date + INTERVAL '1 day')`; }
     sql += ` GROUP BY d.id, m.nickname ORDER BY d.happened_at DESC LIMIT $${params.length + 1}`;
     params.push(limit);
     return query(sql, params);

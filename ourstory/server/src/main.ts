@@ -5,14 +5,29 @@ import { AppModule } from './app.module';
 import { env, aiConfigured } from './common/env';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { bodyParser: false });
 
-  // 本地 H5(5173) 跨域访问后端(3000)；生产备案后把 CORS_ORIGINS 收紧为单一备案域名。
+  // 素材上传用 application/octet-stream 直传，其余接口继续用 JSON/urlencoded。
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const express: any = require('express');
+  // octet-stream 不走任何 body parser，保持 stream 原样，由 StorageController 逐块读取
+  app.use(express.json({ limit: '2mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+
+  // 跨域：显式白名单 + 可选的局域网私有网段放行（手机通过 WiFi/热点访问 H5）。
+  // 生产备案后设 CORS_LAN=false 并把 CORS_ORIGINS 收紧为单一备案域名。
   const allowedOrigins = env.CORS_ORIGINS.split(',')
     .map((s) => s.trim())
     .filter(Boolean);
+  const lanOrigin = /^https?:\/\/(?:192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(?::\d+)?$/;
   app.enableCors({
-    origin: allowedOrigins,
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin) || (env.CORS_LAN === 'true' && lanOrigin.test(origin))) {
+        callback(null, true);
+      } else {
+        callback(new Error(`CORS 来源被拒绝: ${origin}`));
+      }
+    },
     credentials: true,
   });
 

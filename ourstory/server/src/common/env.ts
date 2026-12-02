@@ -7,11 +7,12 @@ dotenv.config();
 
 const schema = z.object({
   DATABASE_URL: z.string().default('postgres://ourstory:ourstory_dev@localhost:5432/ourstory'),
-  REDIS_URL: z.string().default('redis://:ourstory_dev@localhost:6379'),
   JWT_SECRET: z.string().min(8).default('dev-only-secret-change-me'),
   PUBLIC_BASE_URL: z.string().default('http://localhost:3000'),
   // 允许的前端来源，逗号分隔。默认含本地 H5(5173) 与后端同域(3000)；生产收紧为单一备案域名。
   CORS_ORIGINS: z.string().default('http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000'),
+  // 局域网访问：放行 RFC1918 私有网段任意端口（手机连热点/WiFi 访问 H5 用）。
+  CORS_LAN: z.string().default('true'),
   MINIO_ENDPOINT: z.string().default('http://localhost:9000'),
   MINIO_USER: z.string().default('ourstory'),
   MINIO_PASSWORD: z.string().default('ourstory_dev'),

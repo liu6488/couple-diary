@@ -24,7 +24,8 @@ export class ProfilesService {
       'SELECT * FROM bucket_list WHERE couple_id=$1 ORDER BY created_at',
       [session.coupleId],
     );
-    return { couple, members, anniversaries, bucketList: bucket };
+    // me：当前登录成员 id，前端据此定位"我的档案"进行编辑。
+    return { couple, members, anniversaries, bucketList: bucket, me: session.memberId };
   }
 
   /** L3 敏感字段：只有本人可读、可写；写入前 AES-GCM 加密。 */
@@ -83,6 +84,26 @@ export class ProfilesService {
     return r[0];
   }
 
+  async updateAnniversary(session: Session, id: string, b: { title?: string; date?: string; remindDays?: number }) {
+    const fields: string[] = [];
+    const vals: any[] = [];
+    if (b.title !== undefined) { vals.push(b.title); fields.push(`title=$${vals.length}`); }
+    if (b.date !== undefined) { vals.push(b.date); fields.push(`date=$${vals.length}`); }
+    if (b.remindDays !== undefined) { vals.push(b.remindDays); fields.push(`remind_days=$${vals.length}`); }
+    if (!fields.length) return { ok: false };
+    vals.push(id, session.coupleId);
+    await query(
+      `UPDATE anniversaries SET ${fields.join(',')} WHERE id=$${vals.length - 1} AND couple_id=$${vals.length}`,
+      vals,
+    );
+    return { ok: true };
+  }
+
+  async removeAnniversary(session: Session, id: string) {
+    await query('DELETE FROM anniversaries WHERE id=$1 AND couple_id=$2', [id, session.coupleId]);
+    return { ok: true };
+  }
+
   async addBucketItem(session: Session, b: { title: string }) {
     const r = await query(
       'INSERT INTO bucket_list(couple_id,title) VALUES($1,$2) RETURNING *',
@@ -91,11 +112,22 @@ export class ProfilesService {
     return r[0];
   }
 
+  async updateBucketItem(session: Session, id: string, b: { title?: string }) {
+    if (b.title === undefined) return { ok: false };
+    await query('UPDATE bucket_list SET title=$1 WHERE id=$2 AND couple_id=$3', [b.title, id, session.coupleId]);
+    return { ok: true };
+  }
+
   async toggleBucketItem(session: Session, id: string) {
     await query(
       'UPDATE bucket_list SET done=NOT done, done_at=CASE WHEN done THEN NULL ELSE now() END WHERE id=$1 AND couple_id=$2',
       [id, session.coupleId],
     );
+    return { ok: true };
+  }
+
+  async removeBucketItem(session: Session, id: string) {
+    await query('DELETE FROM bucket_list WHERE id=$1 AND couple_id=$2', [id, session.coupleId]);
     return { ok: true };
   }
 }

@@ -59,7 +59,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { api } from '@/api';
-import { chooseMedia } from '@/platform';
+import { chooseImages, chooseVideo, pickMediaKind, readFileBuffer } from '@/platform';
 
 const moods = ['开心', '日常', '感动', '吵闹', '想念', '疲惫'];
 const moodIcons: Record<string, string> = { 开心: '😊', 日常: '☺️', 感动: '🥹', 吵闹: '😜', 想念: '🥺', 疲惫: '😌' };
@@ -77,24 +77,22 @@ const saving = ref(false);
 
 async function pick() {
   try {
-    const files = await chooseMedia(9);
+    const left = 9 - media.value.length;
+    if (left <= 0) { uni.showToast({ title: '最多加 9 个哦', icon: 'none' }); return; }
+    // H5 没有 uni.chooseMedia，改为先选类型再走全端都支持的 chooseImage/chooseVideo
+    const kind = await pickMediaKind();
+    const files = kind === 'video' ? await chooseVideo() : await chooseImages(left);
     for (const f of files) {
-      const ext = f.tempFilePath.split('.').pop()?.toLowerCase() || (f.fileType === 'video' ? 'mp4' : 'jpg');
-      // 流程 A：先取私有桶上传凭证，前端直传；服务端不落地文件
+      const ext = f.fileType === 'video'
+        ? (f.tempFilePath.split('.').pop()?.toLowerCase() || 'mp4')
+        : (f.tempFilePath.split('.').pop()?.toLowerCase() || 'jpg');
       const sign = await api.storage.presign(f.fileType, ext) as any;
-      await new Promise<void>((resolve, reject) => {
-        uni.uploadFile({
-          url: sign.uploadUrl,
-          filePath: f.tempFilePath,
-          name: 'file',
-          success: () => resolve(),
-          fail: reject,
-        });
-      });
+      const buffer = await readFileBuffer(f.tempFilePath);
+      await api.storage.upload(sign.objectKey, buffer);
       media.value.push({ kind: f.fileType, localPath: f.tempFilePath, objectKey: sign.objectKey, ext });
     }
   } catch (e: any) {
-    uni.showToast({ title: e.message || '选择素材失败', icon: 'none' });
+    if (e?.message !== '已取消') uni.showToast({ title: e.message || '选择素材失败', icon: 'none' });
   }
 }
 

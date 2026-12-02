@@ -22,7 +22,7 @@
 
         <view v-for="a in entry.assets" :key="a.id" class="asset">
           <image v-if="a.kind === 'image'" :src="assetUrl(a.object_key)" mode="widthFix" class="img" />
-          <view v-else class="video-placeholder">▶ 视频素材（需后端签名地址播放）</view>
+          <video v-else :src="assetUrl(a.object_key)" class="vid" controls playsinline object-fit="contain"></video>
         </view>
       </view>
 
@@ -36,7 +36,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import { api, BASE_URL } from '@/api';
+import { api, BASE_URL, getToken } from '@/api';
 
 const id = ref('');
 const entry = ref<any>(null);
@@ -52,8 +52,9 @@ const weekday = computed(() => {
 });
 
 function assetUrl(key: string) {
-  // 修复：后端无 /api 全局前缀
-  return `${BASE_URL}/storage/object?key=${encodeURIComponent(key)}`;
+  // <image>/<video> 无法带 Authorization 头，用 query token 让后端鉴权
+  const token = getToken();
+  return `${BASE_URL}/storage/object?key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`;
 }
 async function remove() {
   const ok = await new Promise<boolean>((resolve) => uni.showModal({ title: '确认删除', content: '删除后这份回忆就找不回来了', success: (r) => resolve(r.confirm) }));
@@ -91,7 +92,7 @@ onMounted(async () => {
 
 .asset { margin-top: 16px; }
 .img { width: 100%; border-radius: var(--r-sm); box-shadow: var(--card-shadow-soft); }
-.video-placeholder { padding: 36px; text-align: center; background: var(--brand-lilac-soft); border-radius: var(--r-sm); font-size: 12px; color: var(--ink-2); }
+.vid { width: 100%; border-radius: var(--r-sm); background: #2a2422; }
 
 .delete-btn { margin-top: 24px; width: 100%; height: 44px; background: transparent; color: var(--danger); border: 1px solid rgba(208,101,91,.35); border-radius: var(--r-pill); font-size: 13px; }
 .privacy-note { text-align: center; font-size: 11px; color: var(--ink-3); margin-top: 18px; }

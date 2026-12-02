@@ -1,4 +1,4 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { AuthService } from './auth.service';
 
 @Controller('auth')
@@ -18,5 +18,11 @@ export class AuthController {
   @Post('login')
   login(@Body() b: { nickname: string; password: string }) {
     return this.svc.login(b);
+  }
+
+  /** 邀请链接落地页读取邀请人信息（无需登录，仅凭邀请码）。 */
+  @Get('invite/:code')
+  inviteInfo(@Param('code') code: string) {
+    return this.svc.inviteInfo(code);
   }
 }

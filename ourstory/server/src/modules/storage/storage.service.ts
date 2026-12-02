@@ -1,56 +1,69 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { Client } from 'minio';
-import { env } from '../../common/env';
+import fs from 'fs';
+import path from 'path';
 
+/**
+ * 素材存储：本地私有目录（数据卷持久化），不依赖外部对象存储。
+ * 上传/读取都经后端鉴权代理，杜绝公网直连与公开读。
+ */
 @Injectable()
 export class StorageService implements OnModuleInit {
-  private client: Client;
-
-  constructor() {
-    this.client = new Client({
-      endPoint: new URL(env.MINIO_ENDPOINT).hostname,
-      port: Number(new URL(env.MINIO_ENDPOINT).port || 80),
-      useSSL: env.MINIO_ENDPOINT.startsWith('https'),
-      accessKey: env.MINIO_USER,
-      secretKey: env.MINIO_PASSWORD,
-      pathStyle: true,
-    });
-  }
-
-  private ready = false;
+  private readonly root = path.resolve(process.env.MEDIA_DIR || path.join(process.cwd(), 'data', 'media'));
 
   async onModuleInit() {
-    // 对象存储是素材能力依赖，非核心日记能力。连接失败时降级（只警告不崩溃），
-    // 让档案/日记/回忆录等核心 API 在 MinIO 不可用时仍可启动。
-    try {
-      const exists = await this.client.bucketExists(env.MINIO_BUCKET);
-      if (!exists) await this.client.makeBucket(env.MINIO_BUCKET);
-      this.ready = true;
-      // 私有桶：不做任何匿名/公开读策略。
-    } catch (e: any) {
-      console.warn(`[StorageService] MinIO 不可用，素材上传/读取功能暂不可用：${e?.message || e}`);
-      this.ready = false;
-    }
+    fs.mkdirSync(this.root, { recursive: true });
+    console.log(`[StorageService] 本地素材目录已就绪：${this.root}`);
   }
 
   isReady() {
-    return this.ready;
+    return true;
   }
 
-  /** 生成私有桶的上传预签名 URL（PUT），前端直传，服务端不落地文件。 */
-  async presignUpload(coupleId: string, kind: 'image' | 'video', ext: string) {
-    const objectKey = `${coupleId}/${new Date().toISOString().slice(0, 7)}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const url = await this.client.presignedPutObject(env.MINIO_BUCKET, objectKey, 15 * 60);
-    return { uploadUrl: url, objectKey, publicUrl: `${env.PUBLIC_BASE_URL}/api/storage/object?key=${encodeURIComponent(objectKey)}` };
+  /** 生成对象 key：coupleId/YYYY-MM/uuid.ext */
+  presignUpload(coupleId: string, kind: 'image' | 'video', ext: string) {
+    const safeExt = (ext || (kind === 'video' ? 'mp4' : 'jpg')).replace(/[^a-z0-9]/gi, '').toLowerCase() || 'bin';
+    const month = new Date().toISOString().slice(0, 7);
+    const objectKey = `${coupleId}/${month}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${safeExt}`;
+    // uploadUrl 由控制器提供同源地址，手机/局域网都能访问
+    return { objectKey, uploadUrl: '/storage/upload' };
   }
 
-  /** 读取走后端鉴权代理，杜绝直连公开读。 */
-  async presignDownload(objectKey: string) {
-    return this.client.presignedGetObject(env.MINIO_BUCKET, objectKey, 10 * 60);
+  /** 把 key 解析成绝对路径，并强制限制在私有目录内，防目录穿越。 */
+  private pathOf(key: string): string {
+    const target = path.resolve(this.root, key);
+    if (target !== this.root && !target.startsWith(this.root + path.sep)) {
+      throw new Error('非法素材路径');
+    }
+    return target;
   }
 
-  /** 彻底删除对象（配合日记删除，物理清除素材）。 */
-  async removeObject(objectKey: string) {
-    await this.client.removeObject(env.MINIO_BUCKET, objectKey).catch(() => null);
+  async save(key: string, data: Buffer) {
+    const target = this.pathOf(key);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, data);
+  }
+
+  read(key: string): Buffer | null {
+    const target = this.pathOf(key);
+    return fs.existsSync(target) ? fs.readFileSync(target) : null;
+  }
+
+  mimeOf(key: string): string {
+    const ext = path.extname(key).toLowerCase();
+    const map: Record<string, string> = {
+      '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif',
+      '.webp': 'image/webp', '.heic': 'image/heic', '.mp4': 'video/mp4', '.mov': 'video/quicktime',
+      '.webm': 'video/webm',
+    };
+    return map[ext] || 'application/octet-stream';
+  }
+
+  async removeObject(key: string) {
+    try {
+      const target = this.pathOf(key);
+      if (fs.existsSync(target)) fs.unlinkSync(target);
+    } catch {
+      // 删除素材失败不阻塞日记删除
+    }
   }
 }

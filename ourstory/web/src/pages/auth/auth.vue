@@ -24,6 +24,14 @@
 
       <view class="mode-desc">{{ modeDesc }}</view>
 
+      <view v-if="inviteFrom" class="invite-banner">
+        <text class="ib-icon">💌</text>
+        <view class="ib-body">
+          <view class="ib-title">{{ inviteFrom }} 邀请你住进 TA 的小宇宙</view>
+          <view class="ib-desc">{{ inviteFull ? '这里已经住满两个人啦' : inviteSince ? `相守自 ${inviteSince} · 点「加入」成为第二个主人` : '点「加入」成为第二个主人' }}</view>
+        </view>
+      </view>
+
       <view v-if="mode === 'register'" class="field">
         <text class="label">你的昵称</text>
         <view class="input-wrap">
@@ -39,7 +47,7 @@
         </view>
       </view>
 
-      <view class="field">
+      <view v-if="mode !== 'register'" class="field">
         <text class="label">昵称</text>
         <view class="input-wrap">
           <text class="input-icon">◕</text>
@@ -59,9 +67,24 @@
 
       <view v-if="inviteCode" class="invite">
         <view class="invite-title">✦ 你们的小宇宙建好了</view>
-        <view class="invite-desc">把这串邀请码给 TA，一起住进来：</view>
-        <view class="code" @tap="copy">{{ inviteCode }}</view>
-        <view class="copy-hint">点击复制</view>
+        <view class="invite-desc">把邀请链接发给 TA，点开就能加入：</view>
+        <!-- #ifdef H5 -->
+        <view class="ic-link" @tap="copyLink">
+          <text class="ic-link-url">{{ inviteLink }}</text>
+          <text class="ic-copy">复制</text>
+        </view>
+        <!-- #endif -->
+        <!-- #ifdef MP-WEIXIN -->
+        <button class="share-cta" open-type="share">转发给微信好友</button>
+        <!-- #endif -->
+        <!-- #ifdef MP-TOUTIAO -->
+        <button class="share-cta" open-type="share">转发给抖音好友</button>
+        <!-- #endif -->
+      <!-- #ifdef H5 -->
+      <view class="share-cta" @tap="shareLink">分享邀请链接给 TA</view>
+      <!-- #endif -->
+      <view class="code" @tap="copy">{{ inviteCode }}</view>
+        <view class="copy-hint">或复制邀请码</view>
       </view>
     </view>
 
@@ -73,14 +96,58 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
+import { onLoad, onShareAppMessage } from '@dcloudio/uni-app';
 import { api, setToken } from '@/api';
+import {
+  buildH5InviteLink,
+  buildMiniInvitePath,
+  copyText,
+  enableMiniShareMenu,
+  readInviteFromH5,
+  shareH5Invite,
+  SHARE_COVER,
+  SHARE_DESC,
+  SHARE_TITLE,
+} from '@/utils/invite';
 
 const mode = ref<'login' | 'register' | 'join'>('login');
 const form = ref({ nickname: '', password: '', inviteCode: '' });
 const loading = ref(false);
 const error = ref('');
 const inviteCode = ref('');
+const shareCode = ref('');
+const inviteFrom = ref('');
+const inviteSince = ref('');
+const inviteFull = ref(false);
+const inviteLink = computed(() => (shareCode.value ? buildH5InviteLink(shareCode.value) : ''));
+
+/** 从微信/抖音小程序转发卡片进入：onLoad 拿到 invite；H5 从 URL hash/query 拿。 */
+onLoad((options: any) => {
+  const code = options?.invite || readInviteFromH5();
+  if (code) applyInvite(code);
+});
+
+onShareAppMessage(() => ({
+  title: inviteFrom.value ? `${inviteFrom.value}邀请你加入我们的小宇宙 ♥` : SHARE_TITLE,
+  path: shareCode.value ? buildMiniInvitePath(shareCode.value) : '/pages/auth/auth',
+  imageUrl: SHARE_COVER,
+  desc: SHARE_DESC,
+}));
+
+function applyInvite(code: string) {
+  form.value.inviteCode = code;
+  shareCode.value = code;
+  mode.value = 'join';
+  error.value = '';
+  api.auth.inviteInfo(code).then((info: any) => {
+    inviteFrom.value = info.from;
+    inviteSince.value = info.relationSince || '';
+    inviteFull.value = !!info.full;
+  }).catch(() => {
+    error.value = '邀请码无效或已过期';
+  });
+}
 
 const modeText = computed(() => ({ login: '回到我们身边', register: '创建我们的小宇宙', join: '加入 TA 的小宇宙' }[mode.value]));
 const modeDesc = computed(() => ({
@@ -106,6 +173,7 @@ async function submit() {
     if (mode.value === 'register') {
       res = await api.auth.register({ nickname: form.value.nickname, password: form.value.password });
       inviteCode.value = res.inviteCode;
+      shareCode.value = res.inviteCode;
       setToken(res.token);
       uni.showToast({ title: '小宇宙已创建 ♥', icon: 'success' });
       // 创建后停留展示邀请码，让对方加入
@@ -126,8 +194,32 @@ async function submit() {
 }
 
 function copy() {
-  uni.setClipboardData({ data: inviteCode.value, success: () => uni.showToast({ title: '已复制，发给 TA 吧', icon: 'success' }) });
+  copyText(inviteCode.value).then((ok) =>
+    uni.showToast({ title: ok ? '已复制，发给 TA 吧' : '复制失败，请长按选择', icon: 'none' }),
+  );
 }
+
+async function copyLink() {
+  const ok = await copyText(inviteLink.value);
+  uni.showToast({ title: ok ? '链接已复制，发给 TA 吧' : '复制失败，请长按链接', icon: 'none' });
+}
+
+async function shareLink() {
+  const r = await shareH5Invite(shareCode.value);
+  uni.showToast({
+    title: r === 'system' ? '分享面板已打开' : r === 'copied' ? '链接已复制，发给 TA 吧' : '分享失败，请点链接复制',
+    icon: 'none',
+  });
+}
+
+onMounted(() => {
+  enableMiniShareMenu();
+  // H5 某些场景 onLoad 拿不到 hash query（例如站内跳转），兜底再读一次
+  if (!shareCode.value) {
+    const code = readInviteFromH5();
+    if (code) applyInvite(code);
+  }
+});
 </script>
 
 <style scoped>
@@ -149,7 +241,13 @@ function copy() {
 .seg { display: flex; background: rgba(224,122,95,.08); border-radius: var(--r-pill); padding: 4px; margin-bottom: 12px; }
 .seg-item { flex: 1; text-align: center; font-size: 13px; padding: 9px 0; border-radius: var(--r-pill); color: var(--ink-2); transition: all .2s ease; }
 .seg-item.on { background: #fff; color: var(--brand-coral-deep); font-weight: 700; box-shadow: 0 2px 10px rgba(120,78,60,.1); }
-.mode-desc { font-size: 11px; color: var(--ink-2); text-align: center; margin: 4px 0 18px; }
+.mode-desc { font-size: 11px; color: var(--ink-2); text-align: center; margin: 4px 0 12px; }
+
+.invite-banner { display: flex; align-items: center; gap: 10px; padding: 12px; margin-bottom: 16px; border-radius: 16px; background: linear-gradient(135deg, var(--brand-coral-tint), var(--brand-rose-soft)); border: 1px solid rgba(224,122,95,.14); }
+.ib-icon { font-size: 22px; }
+.ib-body { flex: 1; min-width: 0; }
+.ib-title { font-size: 12px; font-weight: 700; color: var(--brand-coral-deep); }
+.ib-desc { font-size: 10px; color: var(--ink-2); margin-top: 4px; }
 
 .field { margin-bottom: 14px; }
 .label { display: block; font-size: 11px; color: var(--ink-2); margin-bottom: 7px; font-weight: 600; letter-spacing: .03em; }
@@ -165,6 +263,11 @@ function copy() {
 .invite { margin-top: 20px; padding: 18px; background: var(--brand-coral-tint); border: 1px solid rgba(224,122,95,.14); border-radius: var(--r-card-sm); text-align: center; }
 .invite-title { font-size: 14px; font-weight: 700; color: var(--brand-coral-deep); }
 .invite-desc { font-size: 12px; color: var(--ink-2); margin-top: 6px; }
+.ic-link { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 12px; background: #fff; border: 1px solid rgba(224,122,95,.22); border-radius: 12px; }
+.ic-link-url { flex: 1; min-width: 0; font-size: 10px; color: var(--ink-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ic-copy { font-size: 11px; color: var(--brand-coral-deep); font-weight: 700; flex-shrink: 0; }
+.share-cta { width: 100%; height: 40px; line-height: 40px; margin-top: 10px; padding: 0 12px; border: none; border-radius: 12px; background: linear-gradient(135deg, #E88A6E, var(--brand-coral-deep)); color: #fff; font-size: 13px; font-weight: 700; text-align: center; }
+.share-cta::after { border: none; }
 .code { display: inline-block; margin-top: 12px; font-size: 22px; font-weight: 800; letter-spacing: .08em; color: var(--brand-coral-deep); background: #fff; padding: 10px 20px; border-radius: 14px; border: 1px dashed rgba(224,122,95,.4); }
 .copy-hint { font-size: 10px; color: var(--ink-3); margin-top: 8px; }
 

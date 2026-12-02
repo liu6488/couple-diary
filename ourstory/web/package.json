@@ -21,6 +21,7 @@
     "@dcloudio/uni-mp-alipay": "3.0.0-5030420261029002",
     "@dcloudio/uni-mp-toutiao": "3.0.0-5030420261029002",
     "@dcloudio/uni-mp-weixin": "3.0.0-5030420261029002",
+    "vconsole": "^3.15.1",
     "vue": "^3.4.21",
     "vue-i18n": "^9.1.9"
   },

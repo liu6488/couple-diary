@@ -2,18 +2,37 @@
 
 情侣私密生活记录项目骨架。仅双人访问，无公开分享。H5 + 微信/支付宝/抖音小程序一套代码。
 
-> 状态：**已在本机实际启动并跑通**（2026-11-25 验证）。后端 API + Postgres + Redis 全链路冒烟通过，前端 H5 已完成「暖屿」设计系统重做（温暖奶油/珊瑚玫瑰风）。业务闭环：建档 → 日记图文视频 → 回忆录 → AI。
+> 状态：**已在本机实际启动并跑通**（2026-12-02 复验）。后端 API + Postgres 全链路冒烟通过，前端 H5 为「暖屿」设计系统（温暖奶油/珊瑚玫瑰风）。业务闭环：建档 → 日记图文视频 → 回忆录 → AI。
 
 ### 当前运行实例（本机实测）
-| 服务 | 地址 | 状态 |
-|---|---|---|
-| **H5 前端** | **http://localhost:5180** | ✅ 运行中（**注意不是 5173——那个端口被本机其它项目占用**） |
-| 后端 API | http://localhost:3000 | ✅ 运行中 |
-| Postgres | localhost:5432 | ✅ healthy，9 张表已建 |
-| Redis | localhost:6379 | ✅ 运行中 |
-| MinIO | localhost:9000 | ⚠️ 未启动（镜像源拉不到，素材上传暂不可用；已降级为告警不崩溃） |
+| 服务 | 本机地址 | 局域网地址（手机用） | 状态 |
+|---|---|---|---|
+| **H5 前端** | http://localhost:5180 | **http://172.20.10.10:5180** | ✅ 运行中（**注意不是 5173——被本机其它项目占用**） |
+| 后端 API | http://localhost:3000 | http://172.20.10.10:3000 | ✅ 运行中 |
+| Postgres | localhost:5432 | — | ✅ healthy，9 张表已建 |
+| MinIO | localhost:9000 | — | ⚠️ 未启动（镜像源拉不到，素材上传暂不可用；已降级为告警不崩溃） |
+
+> 架构说明：Redis 已移除（后端未实际使用），现由 **db + server 两个容器**组成，`docker compose up -d` 一条命令管理全部。
 
 测试账号：昵称 `阿泽` / 密码 `test123456`（邀请码 `K-3zv2T5Xf`）。DeepSeek 未配 Key，AI 走 mock 模式。
+
+### 📱 手机局域网访问（两台手机）
+1. 两台手机与本机连**同一个 WiFi**（或本机开热点让手机连）。
+2. 手机浏览器打开：**http://172.20.10.10:5180**
+3. 用上面的测试账号登录即可。
+
+**自动适配原理**：前端 `web/src/api/index.ts` 的 `resolveBaseUrl()` 按来源判断——本机访问走 `localhost:3000`，IP 访问走 `同IP:3000`，域名访问走同源；后端 CORS 通过 `CORS_LAN=true` 放行私有网段任意端口。所以换 WiFi 后 IP 变了也能用，只需把 URL 里的 IP 换成新的。
+
+**换网络后查本机 IP**：`ifconfig en0 | grep 'inet '`（取 `inet` 后面的地址，通常是 `192.168.x.x` / `10.x.x.x` / `172.20.x.x`）。
+
+**手机连不上排查顺序**：①是否同一 WiFi；②本机 IP 是否变了；③macOS 系统设置 → 网络 → 防火墙是否拦截了 node/Docker（可临时关闭防火墙验证）。
+
+**手机端调试（vConsole）**：开发模式下页面右下角有绿色 `vConsole` 按钮，点开可看 Log / Network / Storage / System，方便手机局域网调试。URL 加 `?vconsole=0` 可关闭按钮，`?vconsole=1` 可在生产构建强制开启。仅 H5 端接入，小程序端不受影响（条件编译隔离）。实现见 `web/src/main.ts`。
+
+### 档案页编辑 + 邀请码分享（2026-12-02）
+- **档案页可编辑**：登录后在「我的档案」页，本人卡片右上角 ✎ 可改亲密称呼/身高/体重/生日/星座/喜好；「我们的锚点」✎ 可改确定关系日/初见日/异地；纪念日与共同清单各有「＋添加」及删除（清单可点方框勾选完成）；「私密小档案」轻触解锁后可编辑保存（AES 加密）。
+- **邀请码分享**：档案页顶部粉色卡片显示邀请码 + 「📋 复制」按钮，复制到剪贴板。对方在登录页选「加入」，填邀请码 + 昵称 + 密码即可入住（一个关系空间最多 2 人）。
+- 后端相关接口：`PATCH /profiles/member|couple|sensitive`、`POST/PATCH/DELETE /profiles/anniversaries`、`POST/PATCH/DELETE /profiles/bucket`、`PATCH /profiles/bucket/:id/toggle`；`GET /profiles/me` 返回 `me`(当前成员id) 与 `couple.invite_code`。
 
 ### 2026-11-25 晚间修复（登录 + UI 重做）
 - **登录失败根因**：前端 API 封装多写了 `/api` 前缀（后端无此全局前缀），所有请求 404；且 H5 端口 5173 被本机另一项目（JobNavigator）占用，浏览器实际打开的是错误页面。已修：去掉 `/api`、端口改 5180（在 `src/manifest.json` 的 `h5.devServer.port` 配置，uni-app CLI 会忽略 vite.config 的 server.port 与 `--port` 参数）。
@@ -28,7 +47,7 @@
 |---|---|
 | 成熟产品字段补全 | `server/src/db/init.sql` 的 members / couples / anniversaries / bucket_list；`docs/设计系统-配色定稿.md` 之外见方案文档 |
 | iOS 26 风格 | `web/src/styles/tokens.css`（玻璃仅用于控制层、同心圆角、深色/无障碍降级）；原型见 `../方案-v2-iOS26风格.html` |
-| 私有云 | `docker-compose.yml`（Postgres + Redis + MinIO + Server），全私有组件，无公共云盘 |
+| 私有云 | `docker-compose.yml`（Postgres + Server；MinIO 可选 profile），全私有组件，无公共云盘 |
 | H5 + 三端小程序 | `web/` uni-app Vue3+TS，`web/src/platform/index.ts` 平台差异层 |
 | DeepSeek 按量 | `server/src/modules/ai/deepseek.provider.ts` 含 2026-11 最新模型名与价格表、缓存命中计价、高峰翻倍、月度额度 |
 
