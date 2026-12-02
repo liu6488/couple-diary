@@ -1,0 +1,17 @@
+{
+  "name": "ourstory",
+  "version": "0.1.0",
+  "private": true,
+  "description": "二人世界 · 情侣私密生活记录（本地可运行骨架）",
+  "scripts": {
+    "dev:server": "npm --prefix server run dev",
+    "dev:web": "npm --prefix web run dev:h5",
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm:dev:server\" \"npm:dev:web\"",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "db:init": "docker compose exec -T db psql -U ourstory -d ourstory -f /docker-entrypoint-initdb.d/01-init.sql"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

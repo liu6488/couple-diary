@@ -39,6 +39,7 @@ build/Release
 
 # Dependency directories
 node_modules/
+**/node_modules/
 jspm_packages/
 
 # Snowpack dependency directory (https://snowpack.dev/)
@@ -65,8 +66,11 @@ web_modules/
 # Yarn Integrity file
 .yarn-integrity
 
-# dotenv environment variable files
+# dotenv environment variable files (keep example)
 .env
+.env.local
+.env.*.local
+**/.env
 .env.*
 !.env.example
 
@@ -81,6 +85,7 @@ out
 # Nuxt.js build / generate output
 .nuxt
 dist
+**/dist/
 .output
 
 # NitroJS
@@ -88,9 +93,6 @@ dist
 
 # Gatsby files
 .cache/
-# Comment in the public line in if your project uses Gatsby and not Next.js
-# https://nextjs.org/blog/next-9-1#public-directory-support
-# public
 
 # vuepress build output
 .vuepress/dist
@@ -155,3 +157,9 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp

@@ -1,0 +1,71 @@
+version: "3.9"
+
+# 二人世界 · 本地/私有云开发环境
+# 镜像前缀用国内加速源（本机 Docker Hub 直连超时）。
+# minio 放在 storage profile 中：镜像源暂无该镜像时可跳过，核心 API 仍可启动。
+
+services:
+  db:
+    image: docker.1ms.run/library/postgres:16-alpine
+    container_name: ourstory-db
+    environment:
+      POSTGRES_USER: ourstory
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-ourstory_dev}
+      POSTGRES_DB: ourstory
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./server/src/db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ourstory -d ourstory"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: docker.1ms.run/library/redis:7-alpine
+    container_name: ourstory-redis
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-ourstory_dev}
+    volumes:
+      - redis_data:/data
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+
+  minio:
+    image: ${MINIO_IMAGE:-minio/minio:latest}
+    container_name: ourstory-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_USER:-ourstory}
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:-ourstory_dev}
+    volumes:
+      - minio_data:/data
+    ports:
+      - "${MINIO_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    profiles:
+      - storage
+
+  server:
+    build: ./server
+    container_name: ourstory-server
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://ourstory:${DB_PASSWORD:-ourstory_dev}@db:5432/ourstory
+      REDIS_URL: redis://:${REDIS_PASSWORD:-ourstory_dev}@redis:6379
+      MINIO_ENDPOINT: http://minio:9000
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3000}
+    ports:
+      - "${SERVER_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+volumes:
+  db_data:
+  redis_data:
+  minio_data:

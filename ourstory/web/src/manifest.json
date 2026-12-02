@@ -1,0 +1,28 @@
+{
+  "name": "二人世界",
+  "appid": "__UNI__OURSTORY",
+  "description": "情侣私密生活记录",
+  "versionName": "0.1.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "h5": {
+    "router": { "mode": "hash", "base": "./" },
+    "title": "二人世界 · 情侣私密生活记录",
+    "devServer": { "port": 5180 }
+  },
+  "mp-weixin": {
+    "appid": "请填写微信小程序AppID",
+    "setting": { "urlCheck": true, "es6": true, "minified": true },
+    "usingComponents": true,
+    "requiredPrivateInfos": ["chooseMedia"]
+  },
+  "mp-alipay": {
+    "appid": "请填写支付宝小程序AppID",
+    "setting": { "urlCheck": true }
+  },
+  "mp-toutiao": {
+    "appid": "请填写抖音小程序AppID",
+    "setting": { "urlCheck": true }
+  },
+  "vueVersion": "3"
+}

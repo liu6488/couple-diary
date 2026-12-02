@@ -1,0 +1,196 @@
+/* ============================================================
+   二人世界 · 「暖屿」设计系统 v2.0
+   Warm Haven — 温暖、亲密、有质感的情侣私密空间
+   浅色为主，玻璃仅用于控制层，内容层保持暖白清晰
+   ============================================================ */
+
+:root {
+  /* ---- 品牌情感色：暖珊瑚 / 赤陶 ---- */
+  --brand-coral: #E07A5F;          /* 主色：温暖赤陶珊瑚 */
+  --brand-coral-deep: #C65D43;     /* 深：按压/强调 */
+  --brand-coral-soft: #FBE9E0;     /* 浅：柔和背景 */
+  --brand-coral-tint: #FDF2EC;     /* 极浅：卡片底 */
+
+  /* ---- 辅助情感色：雾玫瑰 / 暖杏 / 鼠尾草 ---- */
+  --brand-rose: #D98A96;
+  --brand-rose-soft: #FBECEF;
+  --brand-apricot: #EFAF7D;
+  --brand-apricot-soft: #FDF0E2;
+  --brand-sage: #7FA394;
+  --brand-sage-soft: #EAF2ED;
+  --brand-lilac: #A99BC7;
+  --brand-lilac-soft: #F0ECF7;
+
+  /* ---- 暖色中性（非冷灰） ---- */
+  --ink-0: #3D3230;                /* 主文字：暖棕黑 */
+  --ink-1: #6B5B56;                /* 次文字 */
+  --ink-2: #9A8781;                /* 辅助文字 */
+  --ink-3: #BDAFA9;                /* 弱化文字 */
+  --hairline: rgba(99, 74, 66, .09);
+  --surface: #FFFFFF;
+  --surface-warm: #FFFCFA;         /* 暖白卡面 */
+
+  /* ---- 温暖背景 ---- */
+  --bg-base: #FDF9F5;              /* 暖白奶油 */
+  --bg-deep: #F7EFE9;
+
+  /* ---- 玻璃层：暖白半透 ---- */
+  --glass-fill: rgba(255, 252, 249, .68);
+  --glass-fill-strong: rgba(255, 252, 249, .86);
+  --glass-border: rgba(255, 255, 255, .85);
+  --glass-shadow: 0 10px 36px rgba(120, 78, 60, .09), 0 2px 8px rgba(120, 78, 60, .04);
+  --glass-shadow-soft: 0 4px 18px rgba(120, 78, 60, .06);
+  --glass-blur: blur(22px) saturate(160%);
+
+  /* ---- 卡片阴影：暖色柔光 ---- */
+  --card-shadow: 0 8px 30px rgba(122, 84, 66, .07), 0 1px 3px rgba(122, 84, 66, .03);
+  --card-shadow-hover: 0 14px 40px rgba(122, 84, 66, .12), 0 2px 6px rgba(122, 84, 66, .05);
+
+  /* ---- 语义色（暖调） ---- */
+  --success: #5E9C7C;
+  --warning: #D0933F;
+  --danger: #D0655B;
+
+  /* ---- 圆角 ---- */
+  --r-card: 28px;
+  --r-card-sm: 20px;
+  --r-sm: 16px;
+  --r-pill: 999px;
+
+  /* ---- 间距节奏 ---- */
+  --sp-1: 6px;
+  --sp-2: 12px;
+  --sp-3: 18px;
+  --sp-4: 24px;
+  --sp-5: 32px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --brand-coral: #F0957C;
+    --brand-coral-deep: #E87C60;
+    --brand-coral-soft: #3A2A25;
+    --brand-coral-tint: #2C211E;
+    --brand-rose: #E6A0AC;
+    --brand-rose-soft: #3A2A30;
+    --brand-sage: #9CC4B2;
+    --brand-sage-soft: #26342E;
+    --brand-lilac: #C1B4DE;
+    --brand-lilac-soft: #2E2A3A;
+
+    --ink-0: #F7F1ED;
+    --ink-1: #D6C7C0;
+    --ink-2: #A99790;
+    --ink-3: #7C6B65;
+    --hairline: rgba(255, 255, 255, .1);
+    --surface: #24201F;
+    --surface-warm: #2A2523;
+
+    --bg-base: #1A1716;
+    --bg-deep: #221D1B;
+
+    --glass-fill: rgba(48, 42, 40, .66);
+    --glass-fill-strong: rgba(48, 42, 40, .84);
+    --glass-border: rgba(255, 255, 255, .12);
+    --glass-shadow: 0 12px 36px rgba(0, 0, 0, .3);
+    --glass-shadow-soft: 0 4px 18px rgba(0, 0, 0, .2);
+    --card-shadow: 0 8px 30px rgba(0, 0, 0, .25);
+    --card-shadow-hover: 0 14px 40px rgba(0, 0, 0, .35);
+  }
+}
+
+/* Liquid Glass 近似：仅用于控制层（导航/标签栏/按钮/弹层） */
+.glass {
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+/* 温暖环境光：给玻璃提供可折射的暖色内容，同时营造氛围 */
+.bg-ambient {
+  position: relative;
+  background:
+    radial-gradient(85vw 55vh at 6% -6%, rgba(247, 205, 186, .48) 0%, transparent 56%),
+    radial-gradient(75vw 50vh at 96% 2%, rgba(246, 214, 220, .42) 0%, transparent 54%),
+    radial-gradient(90vw 55vh at 50% 104%, rgba(250, 227, 199, .40) 0%, transparent 56%),
+    var(--bg-base);
+}
+
+/* 柔和漂浮光斑（装饰，用 ::before 叠加在各页顶部） */
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(30px);
+  pointer-events: none;
+  opacity: .55;
+}
+.orb-coral { background: #F3C6B2; }
+.orb-rose { background: #F2CBD3; }
+.orb-apricot { background: #F7D9B4; }
+.orb-sage { background: #C9DED2; }
+
+/* 统一卡片：暖白、大圆角、柔和暖色阴影 */
+.card {
+  width: 100%;
+  background: var(--surface-warm);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-card);
+  box-shadow: var(--card-shadow);
+  box-sizing: border-box;
+}
+
+/* 温暖主按钮 */
+.primary {
+  background: linear-gradient(135deg, #E88A6E 0%, var(--brand-coral-deep) 100%);
+  color: #fff;
+  border: none;
+  border-radius: var(--r-pill);
+  font-weight: 700;
+  box-shadow: 0 8px 22px rgba(198, 93, 67, .28), inset 0 1px 0 rgba(255, 255, 255, .25);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.primary:active {
+  transform: scale(.98);
+  box-shadow: 0 4px 14px rgba(198, 93, 67, .22);
+}
+
+/* 情感化小标签胶囊 */
+.chip-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: var(--r-pill);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* 渐入上浮动效 */
+@keyframes float-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.animate-in { animation: float-in .5s cubic-bezier(.22, .8, .3, 1) both; }
+
+/* 无障碍降级：减弱透明度 / 增强对比时关闭模糊与动效 */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--surface);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-in { animation: none; }
+  .primary { transition: none; }
+}

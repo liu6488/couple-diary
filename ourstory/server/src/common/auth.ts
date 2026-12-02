@@ -1,0 +1,41 @@
+import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import jwt from 'jsonwebtoken';
+import { env } from './env';
+
+export interface Session {
+  memberId: string;
+  coupleId: string;
+  role: 'owner' | 'partner';
+}
+
+export function signSession(s: Session): string {
+  return jwt.sign(s, env.JWT_SECRET, { expiresIn: '30d' });
+}
+
+@Injectable()
+export class AuthGuard implements CanActivate {
+  canActivate(ctx: ExecutionContext): boolean {
+    const req = ctx.switchToHttp().getRequest();
+    const header: string = req.headers.authorization || '';
+    const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+    if (!token) throw new UnauthorizedException('未登录');
+    try {
+      (req as any).session = jwt.verify(token, env.JWT_SECRET) as Session;
+      return true;
+    } catch {
+      throw new UnauthorizedException('登录已过期');
+    }
+  }
+}
+
+/**
+ * 从请求中取出已鉴权的会话。
+ * 项目内所有 controller 均以 @Req() 传入裸 Request（AuthGuard 已把 session 挂到 req.session）。
+ * 同时兼容 ExecutionContext 入参，便于将来写拦截器/守卫时复用。
+ */
+export function sessionOf(reqOrCtx: any): Session {
+  const req = typeof reqOrCtx?.switchToHttp === 'function'
+    ? reqOrCtx.switchToHttp().getRequest()
+    : reqOrCtx;
+  return req.session as Session;
+}
