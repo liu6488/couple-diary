@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { env } from '../../common/env';
 
 /**
@@ -20,7 +20,7 @@ export class VideoProvider {
     if (env.VIDEO_PROVIDER === 'none' || !env.VIDEO_API_KEY) {
       return { jobId: '', status: 'not_enabled' };
     }
-    throw new Error('视频生成供应商尚未实现，请在 video.provider.ts 中接入');
+    throw new ServiceUnavailableException('视频生成供应商尚未接入，请联系管理员配置 VIDEO_PROVIDER');
   }
 
   async query(_jobId: string): Promise<{ status: string; url?: string }> {

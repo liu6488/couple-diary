@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { query } from '../../common/db';
 import { Session } from '../../common/auth';
 import { env } from '../../common/env';
@@ -30,7 +30,7 @@ export class AiService {
   /** 流程 C：回忆录文本生成。输入日记文本+档案标签，输出叙事草稿。 */
   async generateMemoir(session: Session, b: { from: string; to: string; title?: string }) {
     const left = await this.budgetLeft(session.coupleId);
-    if (left <= 0) throw new Error('本月 AI 额度已用完，请下月再试或调整预算');
+    if (left <= 0) throw new BadRequestException('本月 AI 额度已用完，请下月再试或调整预算');
 
     // 用 [from 00:00, to+1天 00:00) 左闭右开，避免 BETWEEN 把结束日当天的日记排除掉
     const entries = await query<any>(
@@ -45,7 +45,7 @@ export class AiService {
       [session.coupleId],
     );
     if (!entries.length) {
-      throw new Error('这段时间还没有日记哦。先去「记一笔」写下日常，再回来生成回忆录吧 ♥');
+      throw new BadRequestException('这段时间还没有日记哦。先去「记一笔」写下日常，再回来生成回忆录吧 ♥');
     }
 
     const system = `你是一位温柔的私人回忆录撰写者。把情侣的日常琐事写成一篇温暖、具体、不夸张的回忆录。
@@ -90,7 +90,7 @@ ${JSON.stringify(entries)}`;
   /** 图片智能剪裁建议：用 deepseek-flash 的图像理解给出构图建议，实际裁剪在前端 Canvas。 */
   async cropSuggest(session: Session, imageUrl: string) {
     const left = await this.budgetLeft(session.coupleId);
-    if (left <= 0) throw new Error('本月 AI 额度已用完');
+    if (left <= 0) throw new BadRequestException('本月 AI 额度已用完');
     const res = await this.ds.chat({
       model: env.DEEPSEEK_VISION_MODEL,
       system: '你是摄影构图助手。用一句话给出这张照片的最佳裁剪建议（主体位置、保留元素、建议宽高比）。只输出建议文本。',

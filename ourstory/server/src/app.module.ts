@@ -11,9 +11,11 @@ import { DeepSeekProvider } from './modules/ai/deepseek.provider';
 import { VideoProvider } from './modules/ai/video.provider';
 import { AiService } from './modules/ai/ai.service';
 import { AiController } from './modules/ai/ai.controller';
+import { CheckinService } from './modules/checkin/checkin.service';
+import { CheckinController } from './modules/checkin/checkin.controller';
 
 @Module({
-  controllers: [AuthController, ProfilesController, DiaryController, StorageController, AiController],
+  controllers: [AuthController, ProfilesController, DiaryController, StorageController, AiController, CheckinController],
   providers: [
     AuthService,
     ProfilesService,
@@ -22,6 +24,7 @@ import { AiController } from './modules/ai/ai.controller';
     DeepSeekProvider,
     VideoProvider,
     AiService,
+    CheckinService,
   ],
 })
 export class AppModule {}

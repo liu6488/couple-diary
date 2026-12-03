@@ -6,6 +6,7 @@
     { "path": "pages/diary/detail", "style": { "navigationBarTitleText": "那一天" } },
     { "path": "pages/profile/profile", "style": { "navigationBarTitleText": "我们的档案" } },
     { "path": "pages/memoir/memoir", "style": { "navigationBarTitleText": "回忆录" } },
+    { "path": "pages/checkin/checkin", "style": { "navigationBarTitleText": "监督打卡" } },
     { "path": "pages/auth/auth", "style": { "navigationStyle": "custom" } }
   ],
   "globalStyle": {
@@ -23,7 +24,7 @@
     "list": [
       { "pagePath": "pages/index/index", "text": "小宇宙" },
       { "pagePath": "pages/diary/list", "text": "碎片" },
-      { "pagePath": "pages/memoir/memoir", "text": "回忆录" },
+      { "pagePath": "pages/checkin/checkin", "text": "打卡" },
       { "pagePath": "pages/profile/profile", "text": "我们" }
     ]
   }

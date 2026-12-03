@@ -1,0 +1,13 @@
+FROM docker.1ms.run/library/node:20-alpine
+
+WORKDIR /app
+RUN npm config set registry https://registry.npmmirror.com
+
+# 依赖单独一层：package.json 不变时可直接复用缓存
+COPY package.json ./
+RUN npm install
+
+COPY . .
+
+EXPOSE 5180
+CMD ["npm", "run", "dev:h5"]

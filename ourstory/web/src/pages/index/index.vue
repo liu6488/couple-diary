@@ -82,6 +82,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
+import { onPullDownRefresh } from '@dcloudio/uni-app';
 import { api, getToken } from '@/api';
 
 const entries = ref<any[]>([]);
@@ -238,4 +239,9 @@ function openEntry(id: string) { uni.navigateTo({ url: `/pages/diary/detail?id=$
 .empty-btn { width: 70%; height: 44px; line-height: 44px; font-size: 14px; margin-top: 20px; }
 
 .float-btn { position: fixed; right: 24px; bottom: 104px; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; color: #fff; background: linear-gradient(135deg, #E88A6E, var(--brand-coral-deep)); border: 1px solid rgba(255,255,255,.4); box-shadow: 0 10px 26px rgba(198,93,67,.35); z-index: 10; }
+
+/* 矮屏（如 320×568）悬浮 + 会压住「全部 ›」，给区块头右侧让出按钮宽度 */
+@media (max-height: 620px) {
+  .section-head { padding-right: 62px; }
+}
 </style>

@@ -30,9 +30,10 @@ export class DiaryController {
 
   @Delete(':id')
   async remove(@Req() req: any, @Param('id') id: string) {
-    const keys = await this.svc.remove(sessionOf(req), id);
+    const session = sessionOf(req);
+    const keys = await this.svc.remove(session, id);
     // 删除对象存储中的物理文件（尽力而为，失败不阻塞 DB 删除）
-    await Promise.all(keys.map((k) => this.storage.removeObject(k)));
+    await Promise.all(keys.map((k) => this.storage.removeObject(session.coupleId, k)));
     return { ok: true };
   }
 }

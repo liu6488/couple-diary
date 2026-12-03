@@ -17,8 +17,11 @@ export class AuthGuard implements CanActivate {
   canActivate(ctx: ExecutionContext): boolean {
     const req = ctx.switchToHttp().getRequest();
     const header: string = req.headers.authorization || '';
-    // 图片/视频 <image>/<video> 的 src 无法带 Authorization 头，允许 query token 兜底（仅素材读取用）。
-    const queryToken = typeof req.query?.token === 'string' ? req.query.token : '';
+    // 仅 /storage/object 允许 query token：图片/视频的 src 无法带 Authorization 头。
+    // 其余接口一律要求 header，避免 token 出现在 URL 中被访问日志 / Referer 记录。
+    const reqPath: string = req.path || String(req.url || '').split('?')[0] || '';
+    const allowQueryToken = reqPath.startsWith('/storage/object');
+    const queryToken = allowQueryToken && typeof req.query?.token === 'string' ? req.query.token : '';
     const token = header.startsWith('Bearer ') ? header.slice(7) : queryToken;
     if (!token) throw new UnauthorizedException('未登录');
     try {

@@ -128,3 +128,51 @@ CREATE TABLE audit_logs (
   ip         TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- ============ 监督打卡（复用 couples 作为二人池子，members 作为用户） ============
+-- 任务由一方创建并指定另一方执行：creator_id=监督人，executor_id=执行人。
+-- 与所有业务表一致，严格按 couple_id 隔离（见 checkin.service.ts）。
+CREATE TABLE check_tasks (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  couple_id     UUID NOT NULL REFERENCES couples(id) ON DELETE CASCADE,
+  creator_id    UUID NOT NULL REFERENCES members(id),
+  executor_id   UUID NOT NULL REFERENCES members(id),
+  title         TEXT NOT NULL,
+  task_type     TEXT NOT NULL CHECK (task_type IN ('hook','numeric')),
+  unit          TEXT,
+  target_value  NUMERIC(10,2),
+  remind_time   TIME,
+  status        TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','paused','closed')),
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_check_tasks_couple_executor ON check_tasks(couple_id, executor_id, status);
+
+-- 每日打卡记录：一个任务一天一条，重复打卡覆盖数值（不删除历史之外的数据）
+CREATE TABLE check_records (
+  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  couple_id    UUID NOT NULL REFERENCES couples(id) ON DELETE CASCADE,
+  task_id      UUID NOT NULL REFERENCES check_tasks(id) ON DELETE CASCADE,
+  executor_id  UUID NOT NULL REFERENCES members(id),
+  record_date  DATE NOT NULL,
+  value        NUMERIC(10,2),
+  status       TEXT NOT NULL DEFAULT 'completed' CHECK (status IN ('completed')),
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (task_id, record_date)
+);
+CREATE INDEX idx_check_records_task_date ON check_records(task_id, record_date DESC);
+
+-- 站内通知：督促 / 新任务 / 邀请（邀请走现有邀请码流程，此处仅保留类型扩展位）
+CREATE TABLE notifications (
+  id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  couple_id      UUID NOT NULL REFERENCES couples(id) ON DELETE CASCADE,
+  from_member_id UUID REFERENCES members(id),
+  to_member_id   UUID NOT NULL REFERENCES members(id),
+  type           TEXT NOT NULL CHECK (type IN ('remind','task_created','invite')),
+  task_id        UUID REFERENCES check_tasks(id) ON DELETE SET NULL,
+  content        TEXT NOT NULL,
+  read_status    BOOLEAN NOT NULL DEFAULT false,
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_notifications_to ON notifications(couple_id, to_member_id, created_at DESC);

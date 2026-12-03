@@ -21,28 +21,24 @@ export class StorageController {
   @Post('upload')
   async upload(@Req() req: any, @Query('key') key: string) {
     const s = sessionOf(req);
-    if (!key || !key.startsWith(`${s.coupleId}/`)) {
-      throw new BadRequestException('无权上传该素材');
-    }
+    const safeKey = this.svc.assertOwnedKey(s.coupleId, key);
     const chunks: Buffer[] = [];
     for await (const chunk of req) chunks.push(Buffer.from(chunk));
     const data = Buffer.concat(chunks);
     if (!data.length) throw new BadRequestException('文件内容为空');
     if (data.length > 200 * 1024 * 1024) throw new BadRequestException('文件不能超过 200MB');
-    await this.svc.save(key, data);
-    return { ok: true, objectKey: key, size: data.length };
+    await this.svc.save(safeKey, data);
+    return { ok: true, objectKey: safeKey, size: data.length };
   }
 
   /** 私有素材读取：校验 couple 前缀后输出字节流，供 <image>/<video> 直接加载。 */
   @Get('object')
   object(@Req() req: any, @Query('key') key: string, @Res() res: any) {
     const s = sessionOf(req);
-    if (!key || !key.startsWith(`${s.coupleId}/`)) {
-      throw new BadRequestException('无权访问该素材');
-    }
-    const data = this.svc.read(key);
+    const safeKey = this.svc.assertOwnedKey(s.coupleId, key);
+    const data = this.svc.read(safeKey);
     if (!data) throw new NotFoundException('素材不存在');
-    res.setHeader('Content-Type', this.svc.mimeOf(key));
+    res.setHeader('Content-Type', this.svc.mimeOf(safeKey));
     res.setHeader('Content-Length', data.length);
     res.setHeader('Cache-Control', 'private, max-age=86400');
     return res.end(data);

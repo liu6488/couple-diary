@@ -34,7 +34,8 @@ export function loginCode(): Promise<string> {
     uni.login({ provider: 'weixin', success: (r) => resolve(r.code), fail: reject });
     // #endif
     // #ifdef MP-ALIPAY
-    uni.login({ provider: 'alipay', success: (r) => resolve(r.code), fail: reject });
+    // 支付宝 provider 未包含在 @dcloudio/types 的联合类型里，此处仅做类型断言（条件编译后运行时不变）
+    uni.login({ provider: 'alipay' as any, success: (r) => resolve(r.code), fail: reject });
     // #endif
     // #ifdef MP-TOUTIAO
     tt.login({ success: (r) => resolve(r.code), fail: reject });

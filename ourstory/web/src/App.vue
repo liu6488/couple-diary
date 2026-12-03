@@ -28,5 +28,9 @@ html, body, #app {
   min-height: 100%;
 }
 ::-webkit-scrollbar { width: 0; height: 0; }
+/* 平板 / 宽屏：限制内容宽度并居中，避免卡片被拉伸到全宽导致比例失衡 */
+@media (min-width: 700px) {
+  .page { max-width: 560px; margin-left: auto; margin-right: auto; }
+}
 /* #endif */
 </style>

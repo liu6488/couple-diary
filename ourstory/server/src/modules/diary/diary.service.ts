@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { one, query, tx } from '../../common/db';
 import { Session } from '../../common/auth';
 
@@ -28,15 +28,30 @@ export class DiaryService {
   }
 
   async create(session: Session, b: { title?: string; content: string; mood?: string; location?: string; happenedAt?: string; assets?: { kind: string; objectKey: string; mime?: string; sizeBytes?: number }[] }) {
+    const content = (b.content || '').trim();
+    const rawAssets = Array.isArray(b.assets) ? b.assets : [];
+    // 只允许引用本关系空间的素材：否则 A 可把 B 的 objectKey 挂进自己日记，
+    // 删除日记时就会连带删掉 B 的私有文件。
+    for (const a of rawAssets) {
+      if (!a || !['image', 'video'].includes(a.kind)) continue;
+      const k = a.objectKey;
+      if (typeof k !== 'string' || !k.startsWith(`${session.coupleId}/`) || k.includes('..') || k.includes('\\')) {
+        throw new BadRequestException('素材引用无效');
+      }
+    }
+    const assets = rawAssets.filter((a) => a && ['image', 'video'].includes(a.kind));
+    // 与前端一致：允许「只有图片」的日记，但不允许正文和素材都为空。
+    if (!content && !assets.length) throw new BadRequestException('写点什么或加张图吧');
+
     return tx(async (c) => {
       const entry = (
         await c.query(
           `INSERT INTO diary_entries(couple_id,author_id,title,content,mood,location,happened_at)
            VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
-          [session.coupleId, session.memberId, b.title || null, b.content, b.mood || null, b.location || null, b.happenedAt || new Date().toISOString()],
+          [session.coupleId, session.memberId, b.title || null, content, b.mood || null, b.location || null, b.happenedAt || new Date().toISOString()],
         )
       ).rows[0];
-      for (const a of b.assets || []) {
+      for (const a of assets) {
         if (!['image', 'video'].includes(a.kind)) continue;
         await c.query(
           `INSERT INTO media_assets(couple_id,entry_id,kind,object_key,mime,size_bytes)

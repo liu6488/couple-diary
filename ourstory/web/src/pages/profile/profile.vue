@@ -51,7 +51,7 @@
         <view class="m-head">
           <view class="avatar" :class="'av-' + i">{{ m.nickname?.[0] || '♥' }}</view>
           <view class="m-names">
-            <view class="m-name">{{ m.nickname }} <text v-if="m.id === me" class="me-tag">我</text></view>
+            <view class="m-name"><text class="m-nick">{{ m.nickname }}</text><text v-if="m.id === me" class="me-tag">我</text></view>
             <view class="m-call">{{ m.call_name ? `叫我「${m.call_name}」` : '还没设置亲密称呼' }}</view>
           </view>
           <view v-if="m.id === me" class="edit-btn" @tap="toggleMemberEdit">✎</view>
@@ -170,6 +170,16 @@
           <view class="btn-solid" @tap="saveSensitive">保存</view>
         </view>
       </block>
+    </view>
+
+    <!-- 回忆录入口：原 tabbar 位置调整为「打卡」，回忆录收在这里，功能不丢失 -->
+    <view class="card more-entry animate-in" @tap="goMemoir">
+      <text class="me-ico">📖</text>
+      <view class="me-text">
+        <view class="me-title">我们的回忆录</view>
+        <view class="me-desc">把日子交给 AI，写成一封长信</view>
+      </view>
+      <text class="me-arrow">›</text>
     </view>
 
     <view class="privacy">🔒 私密存储 · 仅双人访问 · 永不公开</view>
@@ -377,6 +387,8 @@ async function saveSensitive() {
   } catch (e: any) { toast(e.message); }
 }
 
+function goMemoir() { uni.navigateTo({ url: '/pages/memoir/memoir' }); }
+
 onMounted(() => {
   enableMiniShareMenu();
   load();
@@ -417,12 +429,14 @@ onMounted(() => {
 .avatar { width: 54px; height: 54px; border-radius: 18px; color: #fff; font-size: 24px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(198,93,67,.22); }
 .av-0 { background: linear-gradient(135deg, #EFAF7D, #E07A5F); }
 .av-1 { background: linear-gradient(135deg, #D98A96, #A99BC7); }
-.m-names { flex: 1; }
-.m-name { font-size: 17px; font-weight: 750; }
-.me-tag { font-size: 10px; font-weight: 600; color: #fff; background: var(--brand-coral); padding: 2px 7px; border-radius: 8px; margin-left: 6px; vertical-align: middle; }
-.m-call { font-size: 11px; color: var(--ink-2); margin-top: 3px; }
-.m-heart { font-size: 20px; color: var(--brand-coral); opacity: .7; }
-.edit-btn { width: 32px; height: 32px; border-radius: 10px; background: var(--brand-coral-tint); color: var(--brand-coral-deep); font-size: 15px; display: flex; align-items: center; justify-content: center; }
+/* 小屏长昵称不能把编辑按钮和 ♥ 挤出屏幕：昵称区可收缩并省略 */
+.m-names { flex: 1; min-width: 0; }
+.m-name { display: flex; align-items: center; min-width: 0; font-size: 17px; font-weight: 750; }
+.m-nick { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-tag { flex-shrink: 0; font-size: 10px; font-weight: 600; color: #fff; background: var(--brand-coral); padding: 2px 7px; border-radius: 8px; margin-left: 6px; vertical-align: middle; }
+.m-call { font-size: 11px; color: var(--ink-2); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-heart { flex-shrink: 0; font-size: 20px; color: var(--brand-coral); opacity: .7; }
+.edit-btn { flex-shrink: 0; width: 32px; height: 32px; border-radius: 10px; background: var(--brand-coral-tint); color: var(--brand-coral-deep); font-size: 15px; display: flex; align-items: center; justify-content: center; }
 .facts { display: flex; gap: 8px; margin-top: 16px; }
 .fact { flex: 1; background: var(--bg-deep); border-radius: 14px; padding: 12px 6px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .f-ico { font-size: 15px; }
@@ -467,6 +481,13 @@ onMounted(() => {
 .unlock { margin-top: 14px; padding: 14px; text-align: center; background: linear-gradient(135deg, var(--brand-coral-tint), var(--brand-rose-soft)); border: 1px dashed rgba(224,122,95,.3); border-radius: 14px; font-size: 13px; color: var(--brand-coral-deep); font-weight: 600; }
 .s-edit { width: 100%; min-height: 90px; margin-top: 12px; padding: 12px; background: var(--bg-deep); border-radius: 14px; font-size: 12px; color: var(--ink-1); line-height: 1.7; }
 .s-actions { display: flex; gap: 10px; margin-top: 10px; }
+
+.more-entry { display: flex; align-items: center; gap: 12px; padding: 16px 18px; margin-top: 18px; position: relative; z-index: 1; }
+.me-ico { font-size: 24px; }
+.me-text { flex: 1; }
+.me-title { font-size: 14px; font-weight: 700; color: var(--ink-0); }
+.me-desc { font-size: 11px; color: var(--ink-2); margin-top: 3px; }
+.me-arrow { font-size: 22px; color: var(--brand-coral); }
 
 .privacy { text-align: center; font-size: 11px; color: var(--ink-3); margin-top: 26px; }
 </style>

@@ -1,30 +1,15 @@
 /** API 封装：统一 token、错误处理。域名未备案时使用本地后端地址。 */
 
 /**
- * API 地址按访问来源自动判断：
- * - 本机浏览器(localhost/127.0.0.1) → 本机 3000；
- * - 手机/局域网用 IP 打开前端 → 同一 IP 的 3000（不带前端端口）；
- * - 备案后用域名打开 → 同源（前后端同域部署）。
+ * 同源部署：nginx 网关把 /api 反代到后端 server，前端只访问自己所在源，
+ * 因此本机、局域网 IP、备案域名三种访问方式都无需改地址。
  */
-function resolveBaseUrl(): string {
-  // #ifdef H5
-  if (typeof location !== 'undefined') {
-    const host = location.hostname;
-    const proto = location.protocol;
-    if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:3000';
-    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return `${proto}//${host}:3000`;
-    return `${proto}//${location.host}`;
-  }
-  // #endif
-  return 'http://localhost:3000';
-}
-
 export const BASE_URL =
   // #ifdef H5
-  resolveBaseUrl();
+  '/api';
   // #endif
   // #ifndef H5
-  'https://你的备案域名'; // 备案完成后替换
+  'https://你的备案域名/api'; // 备案完成后替换
   // #endif
 
 const TOKEN_KEY = 'ourstory_token';
@@ -86,6 +71,16 @@ export const api = {
     get: (id: string) => request(`/diary/${id}`),
     create: (d: any) => request('/diary', { method: 'POST', data: d }),
     remove: (id: string) => request(`/diary/${id}`, { method: 'DELETE' }),
+  },
+  checkin: {
+    tasks: (scope?: 'assigned' | 'created') => request(`/checkin/tasks${scope ? `?scope=${scope}` : ''}`),
+    create: (d: any) => request('/checkin/tasks', { method: 'POST', data: d }),
+    updateTask: (id: string, d: any) => request(`/checkin/tasks/${id}`, { method: 'PATCH', data: d }),
+    check: (id: string, d: any = {}) => request(`/checkin/tasks/${id}/checkins`, { method: 'POST', data: d }),
+    records: (id: string) => request(`/checkin/tasks/${id}/records`),
+    remind: (id: string) => request(`/checkin/tasks/${id}/remind`, { method: 'POST' }),
+    notifications: () => request('/checkin/notifications'),
+    readNotification: (id: string) => request(`/checkin/notifications/${id}/read`, { method: 'PATCH' }),
   },
   storage: {
     presign: (kind: 'image' | 'video', ext: string) =>

@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { env, aiConfigured } from '../../common/env';
 
 /**
@@ -94,7 +94,11 @@ export class DeepSeekProvider {
         max_tokens: opts.maxTokens || 2000,
       }),
     });
-    if (!res.ok) throw new Error(`DeepSeek ${res.status}: ${await res.text()}`);
+    if (!res.ok) {
+      // 上游原始错误体只进服务端日志，不回传前端（避免泄漏密钥/上游细节）
+      this.log.warn(`DeepSeek ${res.status}: ${(await res.text()).slice(0, 300)}`);
+      throw new ServiceUnavailableException('AI 服务暂时不可用，请稍后再试');
+    }
     const data: any = await res.json();
     const u = data.usage || {};
     const usage = this.calcCost(model, {
